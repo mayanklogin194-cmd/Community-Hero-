@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Duplicate Detected — Community Hero{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="alert alert-warning">
+        <h4><i class="bi bi-exclamation-triangle"></i> Similar Issue Detected Nearby</h4>
+        <p>AI found existing reports that may describe the same problem. Join an existing report to consolidate community votes.</p>
+    </div>
+
+    <div class="card mb-4 border-info">
+        <div class="card-header bg-info text-white">Your Report (AI Preview)</div>
+        <div class="card-body">
+            <p><strong>Category:</strong> {{ ai_result.category }} ({{ ai_result.confidence }}% confidence)</p>
+            <p><strong>Severity:</strong> {{ ai_result.severity }} → {{ ai_result.department }}</p>
+            <p class="mb-0">{{ form_data.description }}</p>
+        </div>
+    </div>
+
+    <h5>Nearby Similar Issues</h5>
+    <div class="row g-3 mb-4">
+        {% for dup in duplicates %}
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <span class="badge bg-warning text-dark">{{ dup.similarity }}% match</span>
+                    <h6 class="mt-2">{{ dup.issue.title or dup.issue.description[:60] }}</h6>
+                    <p class="small text-muted">{{ dup.issue.category }} · {{ dup.issue.status }}</p>
+                    <form method="POST" action="{{ url_for('issues.report') }}">
+                        <input type="hidden" name="title" value="{{ form_data.title }}">
+                        <input type="hidden" name="description" value="{{ form_data.description }}">
+                        <input type="hidden" name="latitude" value="{{ form_data.latitude }}">
+                        <input type="hidden" name="longitude" value="{{ form_data.longitude }}">
+                        <input type="hidden" name="address" value="{{ form_data.address }}">
+                        <input type="hidden" name="join_existing" value="yes">
+                        <input type="hidden" name="join_issue_id" value="{{ dup.issue._id }}">
+                        {% if image_path %}<input type="hidden" name="image_path_existing" value="{{ image_path }}">{% endif %}
+                        <button type="submit" class="btn btn-success btn-sm">
+                            Join This Report (+5 pts)
+                        </button>
+                        <a href="{{ url_for('issues.detail', issue_id=dup.issue._id) }}" class="btn btn-outline-primary btn-sm">View</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <form method="POST" action="{{ url_for('issues.report') }}">
+        <input type="hidden" name="title" value="{{ form_data.title }}">
+        <input type="hidden" name="description" value="{{ form_data.description }}">
+        <input type="hidden" name="latitude" value="{{ form_data.latitude }}">
+        <input type="hidden" name="longitude" value="{{ form_data.longitude }}">
+        <input type="hidden" name="address" value="{{ form_data.address }}">
+        <input type="hidden" name="force_new" value="1">
+        {% if image_path %}<input type="hidden" name="image_path_existing" value="{{ image_path }}">{% endif %}
+        <button type="submit" class="btn btn-outline-secondary">
+            This is a different issue — Submit as new report
+        </button>
+        <a href="{{ url_for('issues.report') }}" class="btn btn-link">Cancel</a>
+    </form>
+</div>
+{% endblock %}

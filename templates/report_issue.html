@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Report Issue — Community Hero{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2 class="mb-4"><i class="bi bi-camera"></i> Report an Issue</h2>
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form method="POST" enctype="multipart/form-data" id="reportForm">
+                        <div class="mb-3">
+                            <label class="form-label">Title (optional)</label>
+                            <input type="text" name="title" class="form-control" placeholder="Brief title for the issue">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Description *</label>
+                            <textarea name="description" class="form-control" rows="4" required
+                                placeholder="e.g. Water leakage near Central Park road causing flooding."></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Photo Evidence</label>
+                            <input type="file" name="image" class="form-control" accept="image/*" id="imageInput">
+                            <div id="imagePreview" class="mt-2"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Address (optional)</label>
+                            <input type="text" name="address" class="form-control" id="address" placeholder="Street address or landmark">
+                        </div>
+                        <input type="hidden" name="latitude" id="latitude">
+                        <input type="hidden" name="longitude" id="longitude">
+                        <div class="mb-3">
+                            <label class="form-label">Location * <small class="text-muted">(click map or use GPS)</small></label>
+                            <button type="button" class="btn btn-outline-primary btn-sm mb-2" id="getLocation">
+                                <i class="bi bi-geo-alt"></i> Use My Location
+                            </button>
+                            <div id="reportMap" style="height: 300px; border-radius: 8px;"></div>
+                            <small class="text-muted" id="coordsDisplay">No location selected</small>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-send"></i> Submit Report
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card bg-light">
+                <div class="card-body">
+                    <h5><i class="bi bi-lightbulb"></i> Tips for a Good Report</h5>
+                    <ul class="small text-muted">
+                        <li>Include a clear photo of the issue</li>
+                        <li>Describe the problem and its impact</li>
+                        <li>Pin the exact location on the map</li>
+                        <li>Mention if it's near schools, hospitals, or busy roads</li>
+                    </ul>
+                    <hr>
+                    <h6>You'll earn <strong>+10 points</strong> for reporting!</h6>
+                    <p class="small text-muted mb-0">AI will automatically categorize and route your report to the right department.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let map, marker;
+const defaultLat = 28.6139, defaultLng = 77.2090;
+
+document.addEventListener('DOMContentLoaded', function() {
+    map = L.map('reportMap').setView([defaultLat, defaultLng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    map.on('click', function(e) {
+        setMarker(e.latlng.lat, e.latlng.lng);
+    });
+
+    document.getElementById('getLocation').addEventListener('click', function() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(function(pos) {
+                setMarker(pos.coords.latitude, pos.coords.longitude);
+                map.setView([pos.coords.latitude, pos.coords.longitude], 16);
+            }, function() {
+                alert('Could not get location. Please click on the map.');
+            });
+        }
+    });
+
+    document.getElementById('imageInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                document.getElementById('imagePreview').innerHTML =
+                    '<img src="' + ev.target.result + '" class="img-thumbnail" style="max-height:150px">';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    document.getElementById('reportForm').addEventListener('submit', function(e) {
+        if (!document.getElementById('latitude').value) {
+            e.preventDefault();
+            alert('Please select a location on the map or use GPS.');
+        }
+    });
+});
+
+function setMarker(lat, lng) {
+    if (marker) map.removeLayer(marker);
+    marker = L.marker([lat, lng]).addTo(map);
+    document.getElementById('latitude').value = lat;
+    document.getElementById('longitude').value = lng;
+    document.getElementById('coordsDisplay').textContent = 'Lat: ' + lat.toFixed(6) + ', Lng: ' + lng.toFixed(6);
+}
+</script>
+{% endblock %}

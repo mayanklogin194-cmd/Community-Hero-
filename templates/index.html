@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Community Hero — Civic Engagement Platform{% endblock %}
+
+{% block content %}
+<section class="hero-section text-white text-center py-5">
+    <div class="container py-5">
+        <h1 class="display-4 fw-bold mb-3">Community Hero</h1>
+        <p class="lead mb-4">AI-Powered Hyperlocal Problem Solver</p>
+        <p class="col-lg-8 mx-auto opacity-90">
+            Report civic issues, verify with your community, and track resolution in real-time.
+            Together we build safer, cleaner neighborhoods.
+        </p>
+        <div class="mt-4">
+            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('issues.report') }}" class="btn btn-light btn-lg me-2">
+                <i class="bi bi-camera"></i> Report an Issue
+            </a>
+            {% else %}
+            <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg me-2">Get Started</a>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-outline-light btn-lg">Login</a>
+            {% endif %}
+            <a href="{{ url_for('issues.map_view') }}" class="btn btn-outline-light btn-lg ms-2">
+                <i class="bi bi-map"></i> View Map
+            </a>
+        </div>
+    </div>
+</section>
+
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="row g-4 text-center">
+            <div class="col-md-3">
+                <div class="stat-card p-4">
+                    <h2 class="text-primary fw-bold">{{ stats.total }}</h2>
+                    <p class="text-muted mb-0">Issues Reported</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card p-4">
+                    <h2 class="text-success fw-bold">{{ stats.resolved }}</h2>
+                    <p class="text-muted mb-0">Resolved</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card p-4">
+                    <h2 class="text-warning fw-bold">{{ stats.pending }}</h2>
+                    <p class="text-muted mb-0">Pending</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="stat-card p-4">
+                    <h2 class="text-info fw-bold">{{ stats.resolution_rate }}%</h2>
+                    <p class="text-muted mb-0">Resolution Rate</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="py-5">
+    <div class="container">
+        <h2 class="text-center mb-5">How It Works</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card h-100 p-4 text-center">
+                    <div class="feature-icon mb-3"><i class="bi bi-camera-fill"></i></div>
+                    <h5>Report</h5>
+                    <p class="text-muted">Upload photo, video, or description with GPS location</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card h-100 p-4 text-center">
+                    <div class="feature-icon mb-3"><i class="bi bi-robot"></i></div>
+                    <h5>AI Analysis</h5>
+                    <p class="text-muted">Automatic categorization, severity scoring, and routing</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card h-100 p-4 text-center">
+                    <div class="feature-icon mb-3"><i class="bi bi-people-fill"></i></div>
+                    <h5>Verify & Resolve</h5>
+                    <p class="text-muted">Community verification and real-time status tracking</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{% if recent_issues %}
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2 class="mb-0">Recent Issues</h2>
+            <a href="{{ url_for('issues.list_issues') }}" class="btn btn-outline-primary">View All</a>
+        </div>
+        <div class="row g-4">
+            {% for issue in recent_issues %}
+            <div class="col-md-4">
+                <div class="card issue-card h-100 shadow-sm">
+                    {% if issue.image_path %}
+                    <img src="{{ url_for('static', filename=issue.image_path) }}" class="card-img-top issue-img" alt="Issue">
+                    {% else %}
+                    <div class="card-img-top issue-img-placeholder d-flex align-items-center justify-content-center">
+                        <i class="bi bi-image text-muted" style="font-size:3rem"></i>
+                    </div>
+                    {% endif %}
+                    <div class="card-body">
+                        <span class="badge severity-{{ issue.severity|lower }} mb-2">{{ issue.severity }}</span>
+                        <span class="badge bg-secondary mb-2">{{ issue.category }}</span>
+                        <h6 class="card-title">{{ issue.title or issue.description[:50] }}</h6>
+                        <p class="card-text small text-muted">{{ issue.status }}</p>
+                        <a href="{{ url_for('issues.detail', issue_id=issue._id) }}" class="btn btn-sm btn-primary">View Details</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

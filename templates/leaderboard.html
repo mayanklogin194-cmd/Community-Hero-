@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Leaderboard — Community Hero{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <h2 class="mb-4"><i class="bi bi-trophy"></i> Neighborhood Leaderboard</h2>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-primary">
+                            <tr>
+                                <th>Rank</th>
+                                <th>Citizen</th>
+                                <th>Points</th>
+                                <th>Reports</th>
+                                <th>Verifications</th>
+                                <th>Badge</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in leaders %}
+                            <tr class="{{ 'table-warning' if loop.index <= 3 }}">
+                                <td>
+                                    {% if loop.index == 1 %}🥇
+                                    {% elif loop.index == 2 %}🥈
+                                    {% elif loop.index == 3 %}🥉
+                                    {% else %}{{ loop.index }}{% endif %}
+                                </td>
+                                <td class="fw-semibold">{{ user.name }}</td>
+                                <td><i class="bi bi-star-fill text-warning"></i> {{ user.points }}</td>
+                                <td>{{ user.reports_count or 0 }}</td>
+                                <td>{{ user.verifications_count or 0 }}</td>
+                                <td><span class="badge bg-primary">{{ user.badge }}</span></td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center text-muted py-4">No participants yet. Be the first!</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card mt-4 bg-light">
+                <div class="card-body">
+                    <h5>Earn Points</h5>
+                    <div class="row text-center">
+                        <div class="col-3"><strong>+10</strong><br><small>Report issue</small></div>
+                        <div class="col-3"><strong>+5</strong><br><small>Verify issue</small></div>
+                        <div class="col-3"><strong>+5</strong><br><small>Confirm resolution</small></div>
+                        <div class="col-3"><strong>+20</strong><br><small>Accurate report</small></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

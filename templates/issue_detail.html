@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}{{ issue.title }} — Community Hero{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('issues.list_issues') }}">Issues</a></li>
+            <li class="breadcrumb-item active">{{ issue.category }}</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow-sm mb-4">
+                {% if issue.image_path %}
+                <img src="{{ url_for('static', filename=issue.image_path) }}" class="card-img-top detail-img" alt="Issue photo">
+                {% endif %}
+                <div class="card-body">
+                    <div class="mb-2">
+                        <span class="badge severity-{{ issue.severity|lower }}">{{ issue.severity }}</span>
+                        <span class="badge bg-primary">{{ issue.category }}</span>
+                        <span class="badge bg-secondary">{{ issue.status }}</span>
+                    </div>
+                    <h3>{{ issue.title or issue.description[:80] }}</h3>
+                    <p>{{ issue.description }}</p>
+                    <p class="text-muted small">
+                        <i class="bi bi-geo-alt"></i> {{ issue.address or 'Location pinned on map' }}
+                        &nbsp;|&nbsp; Reported by {{ reporter.name if reporter else 'Citizen' }}
+                        &nbsp;|&nbsp; {{ issue.created_at[:10] if issue.created_at else '' }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Verification -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-check-circle"></i> Community Verification</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="trust-score me-3">
+                            <span class="display-6 fw-bold text-success">{{ issue.verification_score or 0 }}%</span>
+                            <small class="d-block text-muted">Trust Score</small>
+                        </div>
+                        <div>
+                            <p class="mb-0">Verified by <strong>{{ issue.verification_count or 0 }}</strong> residents</p>
+                            <p class="mb-0 small text-muted">
+                                <i class="bi bi-hand-thumbs-up text-success"></i> {{ issue.upvotes or 0 }}
+                                <i class="bi bi-hand-thumbs-down text-danger ms-2"></i> {{ issue.downvotes or 0 }}
+                            </p>
+                        </div>
+                    </div>
+
+                    {% if current_user.is_authenticated and not has_verified and issue.user_id != current_user.id %}
+                    <form method="POST" action="{{ url_for('issues.verify', issue_id=issue._id) }}">
+                        <div class="mb-2">
+                            <textarea name="comment" class="form-control form-control-sm" rows="2" placeholder="Optional comment"></textarea>
+                        </div>
+                        <button type="submit" name="vote" value="up" class="btn btn-success btn-sm me-1">
+                            <i class="bi bi-check-lg"></i> Verify Issue (+5 pts)
+                        </button>
+                        <button type="submit" name="vote" value="down" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-x-lg"></i> False Report
+                        </button>
+                    </form>
+                    {% elif has_verified %}
+                    <p class="text-success small mb-0"><i class="bi bi-check-circle-fill"></i> You verified this issue</p>
+                    {% endif %}
+
+                    {% if verifications %}
+                    <hr>
+                    <h6>Comments</h6>
+                    {% for v in verifications %}
+                    <div class="small mb-2">
+                        <span class="badge {{ 'bg-success' if v.vote == 'up' else 'bg-danger' }}">{{ v.vote }}</span>
+                        {% if v.comment %}{{ v.comment }}{% endif %}
+                    </div>
+                    {% endfor %}
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Audit Trail -->
+            <div class="card shadow-sm">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Public Audit Trail</h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        {% for entry in issue.audit_trail %}
+                        <div class="timeline-item mb-3">
+                            <strong>{{ entry.action }}</strong>
+                            <span class="text-muted small"> — {{ entry.by }} · {{ entry.at[:16] if entry.at else '' }}</span>
+                            {% if entry.note %}<p class="small text-muted mb-0">{{ entry.note }}</p>{% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- AI Insights -->
+            <div class="card shadow-sm mb-4 border-primary">
+                <div class="card-header bg-primary text-white">
+                    <h6 class="mb-0"><i class="bi bi-robot"></i> AI Analysis</h6>
+                </div>
+                <div class="card-body">
+                    <p><strong>Category:</strong> {{ issue.category }}</p>
+                    <p><strong>Department:</strong> {{ issue.department }}</p>
+                    <p><strong>Confidence:</strong> {{ issue.confidence }}%</p>
+                    <p><strong>Priority Score:</strong> {{ issue.priority_score }}/100</p>
+                    <p class="mb-0"><strong>Action:</strong> {{ recommended_action }}</p>
+                    <small class="text-muted">{{ action_note }}</small>
+                </div>
+            </div>
+
+            <!-- Resources -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-header bg-white"><h6 class="mb-0">Recommended Resources</h6></div>
+                <div class="card-body small">
+                    <p><strong>Team:</strong> {{ resources.team }}</p>
+                    <p><strong>Est. Time:</strong> {{ resources.time }}</p>
+                    <p class="mb-0"><strong>Equipment:</strong> {{ resources.equipment }}</p>
+                </div>
+            </div>
+
+            <!-- Map -->
+            <div class="card shadow-sm mb-4">
+                <div class="card-body p-0">
+                    <div id="issueMap" style="height: 200px; border-radius: 0 0 8px 8px;"></div>
+                </div>
+            </div>
+
+            <!-- Status Update (demo authority panel) -->
+            {% if current_user.is_authenticated %}
+            <div class="card shadow-sm">
+                <div class="card-header bg-white"><h6 class="mb-0">Update Status</h6></div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('issues.update_status', issue_id=issue._id) }}">
+                        <select name="status" class="form-select form-select-sm mb-2">
+                            {% for s in ['Assigned', 'In Progress', 'Resolved', 'Citizen Confirmed'] %}
+                            <option value="{{ s }}" {{ 'selected' if issue.status == s }}>{{ s }}</option>
+                            {% endfor %}
+                        </select>
+                        <input type="text" name="note" class="form-control form-control-sm mb-2" placeholder="Note (optional)">
+                        <button type="submit" class="btn btn-sm btn-outline-primary w-100">Update</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const coords = {{ issue.location.coordinates | tojson }};
+    const lat = coords[1], lng = coords[0];
+    const map = L.map('issueMap').setView([lat, lng], 16);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    L.marker([lat, lng]).addTo(map);
+});
+</script>
+{% endblock %}
